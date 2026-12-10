@@ -1,13 +1,72 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Classification Result</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f4">
+    <title>Analysis result — Signal</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <h2>Classification Results:</h2>
-    {% for label, probability in prediction.items() %}
-        <p>{{ label }}: {{ probability }}%</p>
-    {% endfor %}
+    <div class="page-shell">
+        <header class="topbar">
+            <a class="brand" href="/" aria-label="Signal home">
+                <span class="brand-mark" aria-hidden="true">s</span>
+                <span>signal<span class="brand-period">.</span></span>
+            </a>
+            <span class="topbar-note"><span class="status-dot"></span> Research demo</span>
+        </header>
+
+        <main class="result-main">
+            <a class="back-link" href="/"><span aria-hidden="true">←</span> Analyze another text</a>
+            <div class="eyebrow"><span class="eyebrow-line"></span> Your analysis</div>
+            <h1 class="result-title">A little more <span>context.</span></h1>
+
+            <section class="result-card" aria-labelledby="result-heading">
+                <div class="result-summary">
+                    <div class="result-icon" aria-hidden="true">✳</div>
+                    <div>
+                        <div class="card-kicker">MOST LIKELY CATEGORY</div>
+                        <h2 id="result-heading">{{ winner }}</h2>
+                    </div>
+                    <span class="model-chip"><span class="chip-dot"></span> {{ model_name }}</span>
+                </div>
+
+                <div class="quote-block">
+                    <span class="quote-label">TEXT ANALYZED</span>
+                    <p>“{{ tweet }}”</p>
+                </div>
+
+                <div class="probability-heading">
+                    <h3>Relative score by category</h3>
+                    <span>Relative scores</span>
+                </div>
+                <div class="probability-list">
+                    {% for label, probability in prediction.items() %}
+                    <div class="probability-row">
+                        <div class="probability-label">
+                            <span>{{ label }}</span>
+                            <span>{{ "%.1f"|format(probability) }}%</span>
+                        </div>
+                        <div class="meter" role="img" aria-label="{{ label }}: {{ "%.1f"|format(probability) }} percent">
+                            <span class="meter-fill{% if label == winner %} meter-fill-primary{% endif %}" style="width: {{ probability }}%"></span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <p class="result-disclaimer">These are model scores, not certainty. Language is nuanced; context matters.</p>
+            </section>
+
+            <div class="trust-note">
+                <span class="info-icon" aria-hidden="true">i</span>
+                <p>This educational baseline can misread humor, quotation, dialect, and context. Don’t use its output to make decisions about people.</p>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <span>Built for thoughtful conversations.</span>
+            <span>Local demo <span class="footer-separator">·</span> Your text stays on this machine</span>
+        </footer>
+    </div>
 </body>
 </html>

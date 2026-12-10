@@ -1,14 +1,84 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Tweet Classifier</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f4">
+    <title>Signal — language analysis demo</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <form action="/predict" method="post">
-        <label for="tweet">Enter Tweet:</label><br>
-        <input type="text" id="tweet" name="tweet" required><br>
-        <input type="submit" value="Submit">
-    </form>
+    <div class="page-shell">
+        <header class="topbar">
+            <a class="brand" href="/" aria-label="Signal home">
+                <span class="brand-mark" aria-hidden="true">s</span>
+                <span>signal<span class="brand-period">.</span></span>
+            </a>
+            <span class="topbar-note"><span class="status-dot"></span> Research demo</span>
+        </header>
+
+        <main class="hero">
+            <div class="eyebrow"><span class="eyebrow-line"></span> A closer look at online language</div>
+            <h1>Words carry weight.<br><span>Understand the signal.</span></h1>
+            <p class="intro">Explore how a machine-learning baseline reads a short post. Try a sample, or bring your own text.</p>
+
+            <section class="analyzer-card" aria-labelledby="analyzer-title">
+                <div class="card-heading">
+                    <div>
+                        <div class="card-kicker">TEXT ANALYZER <span class="sparkle" aria-hidden="true">✳</span></div>
+                        <h2 id="analyzer-title">What would you like to analyze?</h2>
+                    </div>
+                    <span class="model-chip"><span class="chip-dot"></span> {{ model_name }}</span>
+                </div>
+
+                <form action="{{ url_for('predict') }}" method="post">
+                    <label class="sr-only" for="tweet">Text to analyze</label>
+                    <textarea id="tweet" name="tweet" rows="4" maxlength="500" placeholder="Paste or write a short post here..." required>{{ request.form.get('tweet', '') }}</textarea>
+                    <div class="input-meta">
+                        <span>Up to 500 characters</span>
+                        <span id="char-count" aria-live="polite">0 / 500</span>
+                    </div>
+                    {% if error %}
+                    <p class="form-error" role="alert">{{ error }}</p>
+                    {% endif %}
+                    <button class="analyze-button" type="submit">
+                        Analyze text <span aria-hidden="true">↗</span>
+                    </button>
+                </form>
+
+                <div class="examples">
+                    <span class="examples-label">NEED A START?</span>
+                    <button class="example-chip" type="button" data-example="Everyone deserves respect, no matter where they come from.">A welcoming message</button>
+                    <button class="example-chip" type="button" data-example="I disagree with that hateful comment; people deserve better.">Speaking up against hate</button>
+                </div>
+            </section>
+
+            <div class="trust-note">
+                <span class="info-icon" aria-hidden="true">i</span>
+                <p>This educational demo is a baseline model, not a moderation decision. Results can be wrong and should not be used to judge people or make consequential decisions.</p>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <span>Built for thoughtful conversations.</span>
+            <span>Local demo <span class="footer-separator">·</span> Your text stays on this machine</span>
+        </footer>
+    </div>
+    <script>
+        const textInput = document.querySelector("#tweet");
+        const charCount = document.querySelector("#char-count");
+        const updateCount = () => {
+            charCount.textContent = `${textInput.value.length} / 500`;
+        };
+        textInput.addEventListener("input", updateCount);
+        document.querySelectorAll(".example-chip").forEach((button) => {
+            button.addEventListener("click", () => {
+                textInput.value = button.dataset.example;
+                updateCount();
+                textInput.focus();
+            });
+        });
+        updateCount();
+    </script>
 </body>
 </html>

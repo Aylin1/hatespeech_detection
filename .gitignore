@@ -216,3 +216,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local transformer checkpoints and evaluation outputs
+artifacts/

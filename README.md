@@ -1,33 +1,43 @@
 # Hate Speech Detection on Twitter
 
-An NLP-based classification pipeline and web application that classifies tweets into three categories: **Hate Speech**, **Offensive Language**, and **None of the Above**. The project compares multiple machine learning approaches (Naive Bayes, RoBERTa, DistilBERT) and deploys the best-performing model via a Flask web app and Hugging Face Hub.
+An NLP-based classification project exploring three categories: **Hate Speech**, **Offensive Language**, and **Neither**. It compares multiple machine learning approaches (Naive Bayes, RoBERTa, DistilBERT) and includes a Flask demo for trying a lightweight text classifier locally.
 
 > University project (team of 6) | M.Sc. Project Management & Data Science, HTW Berlin | CRISP-DM methodology
 
 ## Project Overview
 
-This project follows the CRISP-DM methodology to build a hate speech classification pipeline for automatic content moderation in online forums. Tweets were collected via the Twitter API, manually labeled, preprocessed, and used to train several models. Three model architectures were compared, with **DistilBERT achieving the best results** across all metrics.
-
-The best-performing traditional model (Naive Bayes with TF-IDF) is deployed through a lightweight Flask interface for local real-time predictions. The fine-tuned DistilBERT model was additionally deployed on the **Hugging Face Hub** for public access via the Inference API.
+This project follows the CRISP-DM methodology to explore hate speech classification. Tweets were labeled and used to compare several models. The repository includes notebook experiments and a local Flask demo trained from the included labeled dataset.
 
 ## Model Comparison
 
-| Model | Accuracy | Precision | Recall | F1-Score |
-|---|---|---|---|---|
-| Naive Bayes (baseline) | 75% | 77% | 75% | 76% |
-| RoBERTa | 79% | 80% | 79% | 80% |
-| **DistilBERT** | **84%** | **84%** | **84%** | **84%** |
+All five models use the same stratified train/validation/test split of `25k_dataset.csv` (24,783 rows; seed 42): 17,843 / 1,983 / 4,957 examples. Macro precision, recall, and F1 give equal weight to all three classes. The winner is selected using validation macro-F1; the test set is held out for final reporting only.
 
-DistilBERT was selected as the primary model due to its superior and balanced performance across all metrics, showing a significant improvement over the Naive Bayes baseline while maintaining efficiency.
+| Model | Validation macro F1 | Test accuracy | Test macro precision | Test macro recall | Test macro F1 |
+|---|---:|---:|---:|---:|---:|
+| Multinomial Naive Bayes | 61.0% | 87.6% | 76.8% | 59.2% | 61.8% |
+| One-vs-Rest Naive Bayes | 61.4% | 87.7% | 76.9% | 60.5% | 63.2% |
+| Balanced logistic regression | 73.6% | 89.1% | 72.6% | 77.5% | 74.8% |
+| DistilBERT (best epoch 2) | **79.5%** | 91.4% | **77.5%** | **78.8%** | **78.1%** |
+| RoBERTa (best epoch 2) | 77.7% | **91.5%** | 77.4% | 77.7% | 77.5% |
+
+DistilBERT is selected for the interactive demo because it achieved the highest validation macro-F1; RoBERTa has marginally higher test accuracy, but lower macro-F1. These are one seeded holdout evaluation, not a multi-seed estimate. The older notebook prototypes and their previously reported percentages are not the source of these results.
+
+The dataset is imbalanced (1,430 hate-speech, 19,190 offensive-language, and 4,163 neither examples). Accuracy alone therefore hides poor minority-class recall; for example, the Naive Bayes holdout recall for hate speech is 10.8%, compared with 48.3% for the class-balanced logistic regression baseline.
 
 ## Repository Structure
 
 ```
 hatespeech_detection/
 |
-├── app.py                         # Flask web application for real-time predictions
-├── index.html                     # Input form (frontend)
-├── result.html                    # Classification results page (frontend)
+├── app.py                         # Flask app; lightweight baseline or selected model
+├── evaluate_models.py             # Shared data split and sklearn model evaluation
+├── evaluate_transformers.py       # Fine-tunes/evaluates DistilBERT and RoBERTa
+├── requirements-transformers.txt  # Pinned transformer evaluation dependencies
+├── index.html                     # Input form
+├── result.html                    # Classification results page
+├── static/style.css               # Responsive app styling
+├── test_app.py                    # Flask demo tests
+├── requirements.txt               # Minimal dependencies for the local demo
 |
 ├── modelling.ipynb                # Core notebook: preprocessing, DistilBERT fine-tuning,
 |                                  # feature engineering, grid search, evaluation
@@ -35,8 +45,8 @@ hatespeech_detection/
 ├── Roberta_class.ipynb            # RoBERTa transformer-based classification
 ├── palestine_hatespeech.ipynb     # Topic-specific analysis (Palestine/Israel tweets)
 |
-├── naive_bayes_model.pkl          # Trained Naive Bayes model (serialized)
-├── one_vs_rest_classifier.pkl     # One-vs-Rest classifier (serialized)
+├── naive_bayes_model.pkl          # Notebook model artifact
+├── one_vs_rest_classifier.pkl     # Notebook One-vs-Rest artifact
 |
 ├── 25k_dataset.csv                # Full 25k tweet dataset
 ├── train_dataset.csv              # Train split
@@ -47,22 +57,22 @@ hatespeech_detection/
 
 ## Models
 
-### Naive Bayes (Flask app)
+### Naive Bayes (notebook baseline)
 
-A Multinomial Naive Bayes classifier trained on TF-IDF features. Serves as the baseline model and is deployed via the Flask web app. Outputs class probabilities for all three categories.
+A Multinomial Naive Bayes classifier explored in the notebooks. The local Flask demo trains a class-balanced logistic regression model from the included dataset and displays relative scores for all three categories.
 
-### DistilBERT (best performing, Hugging Face Hub)
+### DistilBERT
 
-A fine-tuned DistilBERT model explored in `modelling.ipynb`. Chosen for deployment on the Hugging Face Hub due to its efficiency and accuracy in understanding textual context. Preprocessing includes lowercasing, URL removal, spelling correction via TextBlob, emoji-to-text conversion, and mention removal.
+`evaluate_transformers.py` fine-tunes `distilbert-base-uncased` as a three-class classifier on the shared train split. The older `modelling.ipynb` uses a separate sentence-embedding prototype and is not the source of the reported fine-tuning metrics.
 
-### RoBERTa (experimental)
+### RoBERTa
 
-A fine-tuned RoBERTa transformer model explored in `Roberta_class.ipynb` using the Hugging Face Transformers library and TensorFlow/Keras. Tokenization with `RobertaTokenizer`, sequence padding to 128 tokens, and training with one-hot encoded labels across 3 classes.
+`evaluate_transformers.py` fine-tunes `roberta-base` with the same split, sequence length, batch size, class-weighted loss, and epoch-selection rule as DistilBERT.
 
 ## Deployment
 
-- **Flask web app:** Local deployment serving the Naive Bayes model for real-time tweet classification with probability output.
-- **Hugging Face Hub:** The fine-tuned DistilBERT model was hosted on the Hugging Face Hub, making it publicly accessible via the Inference API. The deployment supports both real-time and batch inference strategies.
+- **Flask web app:** Local demo for trying logistic regression or the validation-selected DistilBERT model after evaluation.
+- **Transformer models:** Fine-tuned checkpoints and evaluation artifacts are generated locally under the ignored `artifacts/` directory.
 
 ## Data
 
@@ -70,14 +80,14 @@ The project uses multiple CSV datasets derived from ~25,000 tweets. The data pip
 
 1. **Collection:** Tweets gathered via the Twitter API (using Tweepy), with a focus on the Palestine/Israel topic.
 2. **Labeling:** Classification into Hate Speech (0), Offensive Language (1), or Neither (2).
-3. **Preprocessing:** Lowercasing, URL/mention removal, spelling correction, emoji-to-text conversion, hashtag cleaning, and class balancing via oversampling.
-4. **Splitting:** Standard train/test split (80/20) for model evaluation.
+3. **Preprocessing:** Lowercasing, URL/mention removal, spelling correction, emoji-to-text conversion, hashtag cleaning, and class balancing by downsampling in the DistilBERT notebook experiment.
+4. **Splitting:** Stratified 72/8/20 train/validation/test split (seed 42) for the reported evaluation. The transformer run uses the original imbalanced dataset with class-weighted loss; the notebook's separate downsampled prototype is not used for these metrics.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Python 3.8+
+- Python 3.10+
 - pip
 
 ### Installation
@@ -85,7 +95,7 @@ The project uses multiple CSV datasets derived from ~25,000 tweets. The data pip
 ```bash
 git clone https://github.com/Aylin1/hatespeech_detection.git
 cd hatespeech_detection
-pip install flask joblib scikit-learn pandas numpy transformers tensorflow torch textblob emoji imblearn seaborn matplotlib nltk
+python -m pip install -r requirements.txt
 ```
 
 ### Running the Web App
@@ -94,7 +104,34 @@ pip install flask joblib scikit-learn pandas numpy transformers tensorflow torch
 python app.py
 ```
 
-Then open `http://127.0.0.1:5000` in your browser. Enter a tweet and get classification probabilities for each category.
+On startup, the app trains a lightweight class-balanced logistic regression model from the included `25k_dataset.csv`; no separate model or vectorizer download is required. Open `http://127.0.0.1:5000`, choose one of the sample texts or enter up to 500 characters, then review the model's relative scores.
+
+This is an educational baseline, not a reliable moderation system or a decision-making tool. Language classifiers can misread context, dialect, humor, and quoted speech.
+
+### Running the Web App Tests
+
+```bash
+python -m unittest
+```
+
+### Reproducing the Model Comparison
+
+```bash
+python -m pip install -r requirements-transformers.txt
+python evaluate_models.py
+python evaluate_transformers.py
+```
+
+This downloads pinned pretrained model revisions and evaluates all five models on shared stratified train/validation/test splits. Transformer training uses three epochs, max sequence length 128, batch size 8, AdamW learning rate `2e-5`, weight decay `0.01`, and class-weighted cross-entropy. The best epoch and model are selected by validation macro-F1; final metrics use the untouched test split. Results and the selected local checkpoint are saved under the ignored `artifacts/` directory. The recorded transformer run used PyTorch 2.11.0+cu128, Transformers 5.27.0, scikit-learn 1.10.0, and an NVIDIA RTX 4070 Laptop GPU. Exact model revisions and metrics are saved in `artifacts/model_results.json`.
+
+To try the model selected by validation macro-F1 in the interactive app:
+
+```powershell
+$env:HATE_SPEECH_MODEL = "best"
+python app.py
+```
+
+Open `http://127.0.0.1:5000` and try one of the sample texts or enter up to 500 characters. The interface displays the active model and relative scores for each category. By default, `python app.py` runs the lightweight logistic-regression demo without loading transformer dependencies.
 
 ### Running the Notebooks
 
@@ -111,7 +148,7 @@ jupyter notebook bayesnaiveclass.ipynb  # Naive Bayes baseline
 - **Deep Learning:** TensorFlow, Keras, PyTorch
 - **Data:** pandas, NumPy, TextBlob, emoji, NLTK, imbalanced-learn
 - **Visualization:** Matplotlib, Seaborn
-- **Deployment:** Hugging Face Hub, Flask
+- **Deployment:** Flask local demo
 - **Frontend:** HTML (Jinja2 templates)
 
 ## License
