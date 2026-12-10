@@ -2,7 +2,6 @@
 
 An NLP-based classification project exploring three categories: **Hate Speech**, **Offensive Language**, and **Neither**. It compares multiple machine learning approaches (Naive Bayes, RoBERTa, DistilBERT) and includes a Flask demo for trying a lightweight text classifier locally.
 
-> University project (team of 6) | M.Sc. Project Management & Data Science, HTW Berlin | CRISP-DM methodology
 
 ## Project Overview
 
@@ -132,14 +131,6 @@ python app.py
 ```
 
 Open `http://127.0.0.1:5000` and try one of the sample texts or enter up to 500 characters. The interface displays the active model and relative scores for each category. By default, `python app.py` runs the lightweight logistic-regression demo without loading transformer dependencies.
-
-### Running the Notebooks
-
-```bash
-jupyter notebook modelling.ipynb        # Core pipeline with DistilBERT
-jupyter notebook Roberta_class.ipynb    # RoBERTa experiments
-jupyter notebook bayesnaiveclass.ipynb  # Naive Bayes baseline
-```
 
 ## Tech Stack
 
