@@ -7,6 +7,14 @@ An NLP-based classification project exploring three categories: **Hate Speech**,
 
 This project follows the CRISP-DM methodology to explore hate speech classification. Tweets were labeled and used to compare several models. The repository includes notebook experiments and a local Flask demo trained from the included labeled dataset.
 
+## Interactive Demo
+
+The screenshot below shows the validation-selected DistilBERT model analyzing the included welcoming-message sample.
+
+<p align="center">
+  <img src="static/demo-screenshot.png" alt="Signal demo showing DistilBERT classification scores for a welcoming message" width="800">
+</p>
+
 ## Model Comparison
 
 All five models use the same stratified train/validation/test split of `25k_dataset.csv` (24,783 rows; seed 42): 17,843 / 1,983 / 4,957 examples. Macro precision, recall, and F1 give equal weight to all three classes. The winner is selected using validation macro-F1; the test set is held out for final reporting only.
